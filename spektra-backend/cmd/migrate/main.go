@@ -164,7 +164,7 @@ func migrateDown() {
 		Migration string
 	}
 
-	err := db.Raw("SELECT migration FROM migrations ORDER BY id DESC LIMIT 1").Scan(&lastMigration).Error
+	err := db.Raw("SELECT migration FROM migrations_spektra ORDER BY id DESC LIMIT 1").Scan(&lastMigration).Error
 	if err != nil || lastMigration.Migration == "" {
 		log.Println("⚠ No migrations to rollback")
 		return
@@ -193,7 +193,7 @@ func migrateDown() {
 	}
 
 	// Remove migration record
-	db.Exec("DELETE FROM migrations WHERE migration = ?", lastMigration.Migration)
+	db.Exec("DELETE FROM migrations_spektra WHERE migration = ?", lastMigration.Migration)
 
 	log.Println("✅ Rollback completed successfully")
 }
@@ -256,7 +256,7 @@ func migrateStatus() {
 
 func createMigrationsTable(db *gorm.DB) {
 	db.Exec(`
-		CREATE TABLE IF NOT EXISTS migrations (
+		CREATE TABLE IF NOT EXISTS migrations_spektra (
 			id SERIAL PRIMARY KEY,
 			migration VARCHAR(255) NOT NULL,
 			executed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -283,12 +283,12 @@ func getMigrationFiles() ([]string, error) {
 
 func getExecutedMigrations(db *gorm.DB) []string {
 	var migrations []string
-	db.Raw("SELECT migration FROM migrations ORDER BY id").Scan(&migrations)
+	db.Raw("SELECT migration FROM migrations_spektra ORDER BY id").Scan(&migrations)
 	return migrations
 }
 
 func recordMigration(db *gorm.DB, migration string) {
-	db.Exec("INSERT INTO migrations (migration) VALUES (?)", migration)
+	db.Exec("INSERT INTO migrations_spektra (migration) VALUES (?)", migration)
 }
 
 func contains(slice []string, item string) bool {

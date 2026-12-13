@@ -266,7 +266,7 @@ go run cmd/migrate/main.go fresh          # Reset & re-run all migrations
 go run cmd/migrate/main.go status         # Cek status migrations
 
 # Seeding
-go run cmd/seed/main.go                   # Isi data sample
+go run cmd/seed/main.go                   # Jalankan semua seeder
 ```
 
 ### Development Commands
@@ -345,12 +345,11 @@ Buka file yang dibuat, tambahkan SQL untuk **UP** (create) dan **DOWN** (rollbac
 -- UP Migration
 -- ============================================
 
-CREATE TABLE users (
+CREATE TABLE users_spektra (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
-    email VARCHAR(100) UNIQUE NOT NULL,
+    username VARCHAR(50) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
-    role VARCHAR(20) DEFAULT 'student',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -359,7 +358,7 @@ CREATE TABLE users (
 -- DOWN Migration (untuk rollback)
 -- ============================================
 
-DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS users_spektra;
 ```
 
 #### 3. Jalankan Migration
@@ -389,30 +388,174 @@ Migration Status:
 Total: 2 migrations (1 executed, 1 pending)
 ```
 
+---
+
+## 🌱 Database Seeding
+
+SPEKTRA menggunakan **Go Seeder Files** untuk mengisi data awal (default data).
+
 ### Command Seeding
 
 ```bash
-# Isi database dengan data sample
+# Jalankan semua seeder
 go run cmd/seed/main.go
 ```
 
-Seeder masih dalam template kosong, Anda bisa menambahkan seeder sendiri di `cmd/seed/main.go`.
+### Workflow Seeding
+
+#### 1. Lihat Seeder yang Ada
+Buka folder `src/database/seeders/` untuk melihat semua seeder yang tersedia.
+
+#### 2. Buat Seeder Baru
+Buat file baru di `src/database/seeders/`, contoh: `ekstrakurikuler_seeder.go`
+
+```go
+package seeders
+
+import (
+	"log"
+	"gorm.io/gorm"
+)
+
+type EkstrakurikulerSeeder struct{}
+
+func (s *EkstrakurikulerSeeder) Seed(db *gorm.DB) error {
+	log.Println("📚 Seeding ekstrakurikuler...")
+	
+	ekskul := []map[string]interface{}{
+		{
+			"name":        "Pramuka",
+			"description": "Kegiatan kepramukaan",
+			"category":    "organisasi",
+		},
+		{
+			"name":        "Basket",
+			"description": "Olahraga basket",
+			"category":    "olahraga",
+		},
+	}
+	
+	for _, e := range ekskul {
+		var count int64
+		db.Raw("SELECT COUNT(*) FROM ekstrakurikuler_spektra WHERE name = ?", e["name"]).Scan(&count)
+		
+		if count == 0 {
+			err := db.Exec(`
+				INSERT INTO ekstrakurikuler_spektra (name, description, category)
+				VALUES ($1, $2, $3)
+			`, e["name"], e["description"], e["category"]).Error
+			
+			if err != nil {
+				return err
+			}
+			log.Printf("✓ Created: %s", e["name"])
+		}
+	}
+	
+	return nil
+}
+```
+
+#### 3. Daftarkan Seeder
+Edit `src/database/seeders/seeder.go`, tambahkan seeder baru:
+
+```go
+func GetSeeders() []Seeder {
+	return []Seeder{
+		&PermissionSeeder{},
+		&RoleSeeder{},
+		&RolePermissionSeeder{},
+		&UserSeeder{},
+		&UserRoleSeeder{},
+		&EkstrakurikulerSeeder{}, // ← Tambah ini
+	}
+}
+```
+
+#### 4. Jalankan Seeder
+```bash
+go run cmd/seed/main.go
+```
+
+Output:
+```
+🌱 Starting database seeding...
+✓ Database connected successfully
+📋 Seeding permissions...
+✓ Created permission: READ_MASTER_DATA
+👤 Seeding roles...
+✓ Created role: ADMINISTRATOR
+...
+✅ Database seeding completed!
+```
+
+---
+
+## 📦 Data Default yang Ter-seed
+
+Setelah menjalankan `go run cmd/seed/main.go run`, data berikut akan tersedia:
+
+### 1. Role
+- **ADMINISTRATOR** - Administrator dengan full access
+
+### 2. Permissions
+- **READ_MASTER_DATA** - Read/view master data
+- **CREATE_MASTER_DATA** - Create new master data
+- **UPDATE_MASTER_DATA** - Update existing master data
+- **DELETE_MASTER_DATA** - Delete master data
+
+### 3. User
+- **Username:** admin1234
+- **Password:** admin1234
+- **Name:** SUPERADMIN
+- **Role:** ADMINISTRATOR
+
+### Login Default
+```
+Username: admin1234
+Password: admin1234
+```
+
+### Command Seeding
+
+```bash
+# Buat file seeder baru
+go run cmd/seed/main.go create <nama_seeder>
+
+# Jalankan semua seeder
+go run cmd/seed/main.go run
+
+# Lihat status seeder
+go run cmd/seed/main.go list
+
+# Generate hash password untuk seeder users
+go run cmd/hash_password.go <password>
+```
 
 ### Contoh Workflow Lengkap
 
 **Setup pertama kali:**
 ```bash
-# 1. Buat migration
-go run cmd/migrate/main.go create create_users_table
-
-# 2. Edit file migration (tambahkan SQL)
-# File: src/database/migrations/TIMESTAMP_create_users_table.sql
-
-# 3. Jalankan migration
+# 1. Jalankan migration
 go run cmd/migrate/main.go up
 
-# 4. Cek status
+# 2. Jalankan seeder
+go run cmd/seed/main.go run
+
+# 3. Cek status
 go run cmd/migrate/main.go status
+go run cmd/seed/main.go list
+```
+
+**Menambah seeder baru:**
+```bash
+# 1. Buat file seeder baru
+# File: src/database/seeders/ekstrakurikuler_seeder.go
+
+# 2. Daftarkan di src/database/seeders/seeder.go
+
+# 3. Jalankan seeder
+go run cmd/seed/main.go
 ```
 
 **Menambah kolom baru:**

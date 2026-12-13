@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"spektra-backend/src/config"
 	"spektra-backend/src/middleware"
+	"spektra-backend/src/modules/controllers"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -25,27 +26,26 @@ func SetupRouter(cfg *config.Config, db *gorm.DB) *gin.Engine {
 		})
 	})
 
-	// API v1 routes
-	v1 := router.Group("/api/v1")
+	// SPEKTRA API v1 routes
+	spektra := router.Group("/spektra")
+	v1 := spektra.Group("/v1")
 	{
 		// Public routes
 		public := v1.Group("")
 		{
-			// Example: Auth routes
-			// auth := public.Group("/auth")
-			// {
-			// 	authController := controllers.NewAuthController(db, cfg)
-			// 	auth.POST("/register", authController.Register)
-			// 	auth.POST("/login", authController.Login)
-			// }
-
-			_ = public // Avoid unused variable error for now
+			// Auth routes
+			authController := controllers.NewAuthController(db, cfg)
+			public.POST("/login-users", authController.Login)
 		}
 
 		// Protected routes
 		protected := v1.Group("")
 		protected.Use(middleware.AuthMiddleware(cfg))
 		{
+			// Auth routes (protected)
+			authController := controllers.NewAuthController(db, cfg)
+			protected.POST("/logout-users", authController.Logout)
+
 			// Example: Ekstrakurikuler routes
 			// ekskul := protected.Group("/ekstrakurikuler")
 			// {
@@ -56,8 +56,6 @@ func SetupRouter(cfg *config.Config, db *gorm.DB) *gin.Engine {
 			// 	ekskul.PUT("/:id", middleware.RoleMiddleware("admin"), ekskulController.Update)
 			// 	ekskul.DELETE("/:id", middleware.RoleMiddleware("admin"), ekskulController.Delete)
 			// }
-
-			_ = protected // Avoid unused variable error for now
 		}
 	}
 
