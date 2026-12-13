@@ -8,7 +8,7 @@ import (
 
 type UserRepository interface {
 	Create(user *models.User) error
-	FindAll(limit, offset int) ([]models.User, int64, error)
+	FindAll(limit, offset int, search string, roleID *uint, isActive *bool) ([]models.User, int64, error)
 	FindByID(id uint) (*models.User, error)
 	FindByUsername(username string) (*models.User, error)
 	Update(user *models.User) error
@@ -28,16 +28,36 @@ func (r *userRepository) Create(user *models.User) error {
 	return r.db.Create(user).Error
 }
 
-func (r *userRepository) FindAll(limit, offset int) ([]models.User, int64, error) {
+func (r *userRepository) FindAll(limit, offset int, search string, roleID *uint, isActive *bool) ([]models.User, int64, error) {
 	var users []models.User
 	var total int64
 
-	err := r.db.Model(&models.User{}).Count(&total).Error
+	query := r.db.Model(&models.User{})
+
+	// Filter by name (search)
+	if search != "" {
+		query = query.Where("name ILIKE ?", "%"+search+"%")
+	}
+
+	// Filter by role_id
+	if roleID != nil {
+		query = query.Joins("JOIN user_roles_spektra ON user_roles_spektra.user_id = users_spektra.id").
+			Where("user_roles_spektra.role_id = ?", *roleID)
+	}
+
+	// Filter by is_active
+	if isActive != nil {
+		query = query.Where("is_active = ?", *isActive)
+	}
+
+	// Count total
+	err := query.Count(&total).Error
 	if err != nil {
 		return nil, 0, err
 	}
 
-	err = r.db.Preload("Roles").
+	// Get paginated data
+	err = query.Preload("Roles").
 		Limit(limit).
 		Offset(offset).
 		Order("created_at DESC").

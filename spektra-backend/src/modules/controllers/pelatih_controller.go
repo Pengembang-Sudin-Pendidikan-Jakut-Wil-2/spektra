@@ -106,9 +106,39 @@ func (ctrl *PelatihController) GetByID(c *gin.Context) {
 }
 
 func (ctrl *PelatihController) GetAll(c *gin.Context) {
-	pagination := pkg.GeneratePaginationFromRequest(c)
+	var req struct {
+		Search struct {
+			Nama     string `json:"nama"`
+			Email    string `json:"email"`
+			NIK      string `json:"nik"`
+			Username string `json:"username"`
+			RoleID   *uint  `json:"role_id"`
+			IsActive *bool  `json:"is_active"`
+		} `json:"search"`
+		Pagination struct {
+			Page  int `json:"page"`
+			Limit int `json:"limit"`
+		} `json:"pagination"`
+	}
 
-	responses, meta, err := ctrl.service.GetAll(pagination)
+	if err := c.ShouldBindJSON(&req); err != nil {
+		req.Pagination.Page = 1
+		req.Pagination.Limit = 10
+	}
+
+	if req.Pagination.Page < 1 {
+		req.Pagination.Page = 1
+	}
+	if req.Pagination.Limit < 1 {
+		req.Pagination.Limit = 10
+	}
+
+	pagination := &pkg.Pagination{
+		Page:  req.Pagination.Page,
+		Limit: req.Pagination.Limit,
+	}
+
+	responses, meta, err := ctrl.service.GetAll(pagination, req.Search.Nama, req.Search.Email, req.Search.NIK, req.Search.Username, req.Search.RoleID, req.Search.IsActive)
 	if err != nil {
 		pkg.BadRequestResponse(c, err.Error(), nil)
 		return

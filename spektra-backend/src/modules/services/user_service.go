@@ -13,7 +13,7 @@ import (
 
 type UserService interface {
 	Create(req dtos.CreateUserRequest) (*dtos.UserResponse, error)
-	GetAll(pagination *pkg.Pagination) ([]dtos.UserResponse, *pkg.PaginationMeta, error)
+	GetAll(pagination *pkg.Pagination, search string, roleID *uint, isActive *bool) ([]dtos.UserResponse, *pkg.PaginationMeta, error)
 	GetByID(id uint) (*dtos.UserResponse, error)
 	Update(id uint, req dtos.UpdateUserRequest) (*dtos.UserResponse, error)
 	Delete(id uint) error
@@ -94,10 +94,10 @@ func (s *userService) Create(req dtos.CreateUserRequest) (*dtos.UserResponse, er
 	return s.mapToResponse(createdUser)
 }
 
-func (s *userService) GetAll(pagination *pkg.Pagination) ([]dtos.UserResponse, *pkg.PaginationMeta, error) {
+func (s *userService) GetAll(pagination *pkg.Pagination, search string, roleID *uint, isActive *bool) ([]dtos.UserResponse, *pkg.PaginationMeta, error) {
 	offset := (pagination.Page - 1) * pagination.Limit
 
-	users, total, err := s.userRepo.FindAll(pagination.Limit, offset)
+	users, total, err := s.userRepo.FindAll(pagination.Limit, offset, search, roleID, isActive)
 	if err != nil {
 		return nil, nil, err
 	}

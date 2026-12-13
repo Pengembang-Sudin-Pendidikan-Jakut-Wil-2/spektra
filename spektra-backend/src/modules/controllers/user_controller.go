@@ -52,9 +52,36 @@ func (ctrl *UserController) Create(c *gin.Context) {
 }
 
 func (ctrl *UserController) GetAll(c *gin.Context) {
-	pagination := pkg.GeneratePaginationFromRequest(c)
+	var req struct {
+		Search struct {
+			Name     string `json:"name"`
+			RoleID   *uint  `json:"role_id"`
+			IsActive *bool  `json:"is_active"`
+		} `json:"search"`
+		Pagination struct {
+			Page  int `json:"page"`
+			Limit int `json:"limit"`
+		} `json:"pagination"`
+	}
 
-	responses, meta, err := ctrl.userService.GetAll(pagination)
+	if err := c.ShouldBindJSON(&req); err != nil {
+		req.Pagination.Page = 1
+		req.Pagination.Limit = 10
+	}
+
+	if req.Pagination.Page < 1 {
+		req.Pagination.Page = 1
+	}
+	if req.Pagination.Limit < 1 {
+		req.Pagination.Limit = 10
+	}
+
+	pagination := &pkg.Pagination{
+		Page:  req.Pagination.Page,
+		Limit: req.Pagination.Limit,
+	}
+
+	responses, meta, err := ctrl.userService.GetAll(pagination, req.Search.Name, req.Search.RoleID, req.Search.IsActive)
 	if err != nil {
 		pkg.ErrorResponse(c, http.StatusInternalServerError, "Failed to get users", err.Error())
 		return

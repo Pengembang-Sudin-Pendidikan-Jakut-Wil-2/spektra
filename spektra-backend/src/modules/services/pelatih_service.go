@@ -17,7 +17,7 @@ type PelatihService interface {
 	Create(req *dtos.CreatePelatihRequest) (*dtos.PelatihResponse, error)
 	CreateWithFiles(req *dtos.CreatePelatihRequest, ktpFile, fotoProfilFile, npwpFile, rekeningFile *multipart.FileHeader) (*dtos.PelatihResponse, error)
 	GetByID(id uint) (*dtos.PelatihResponse, error)
-	GetAll(pagination *pkg.Pagination) ([]dtos.PelatihResponse, *pkg.PaginationMeta, error)
+	GetAll(pagination *pkg.Pagination, nama, email, nik, username string, roleID *uint, isActive *bool) ([]dtos.PelatihResponse, *pkg.PaginationMeta, error)
 	Update(id uint, req *dtos.UpdatePelatihRequest) (*dtos.PelatihResponse, error)
 	UpdateWithFiles(id uint, req *dtos.UpdatePelatihRequest, ktpFile, fotoProfilFile, npwpFile, rekeningFile *multipart.FileHeader) (*dtos.PelatihResponse, error)
 	Delete(id uint) error
@@ -221,8 +221,8 @@ func (s *pelatihService) GetByID(id uint) (*dtos.PelatihResponse, error) {
 	return s.mapToResponse(pelatih), nil
 }
 
-func (s *pelatihService) GetAll(pagination *pkg.Pagination) ([]dtos.PelatihResponse, *pkg.PaginationMeta, error) {
-	pelatih, total, err := s.repo.FindAll(pagination)
+func (s *pelatihService) GetAll(pagination *pkg.Pagination, nama, email, nik, username string, roleID *uint, isActive *bool) ([]dtos.PelatihResponse, *pkg.PaginationMeta, error) {
+	pelatih, total, err := s.repo.FindAll(pagination, nama, email, nik, username, roleID, isActive)
 	if err != nil {
 		return nil, nil, err
 	}

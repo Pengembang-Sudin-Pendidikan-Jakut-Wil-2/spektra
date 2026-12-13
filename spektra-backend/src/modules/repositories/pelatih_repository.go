@@ -11,7 +11,7 @@ type PelatihRepository interface {
 	Create(pelatih *models.Pelatih) error
 	FindByID(id uint) (*models.Pelatih, error)
 	FindByUsername(username string) (*models.Pelatih, error)
-	FindAll(pagination *pkg.Pagination) ([]models.Pelatih, int64, error)
+	FindAll(pagination *pkg.Pagination, nama, email, nik, username string, roleID *uint, isActive *bool) ([]models.Pelatih, int64, error)
 	Update(pelatih *models.Pelatih) error
 	Delete(id uint) error
 	UpdateFileURL(id uint, field string, url *string) error
@@ -47,20 +47,51 @@ func (r *pelatihRepository) FindByUsername(username string) (*models.Pelatih, er
 	return &pelatih, nil
 }
 
-func (r *pelatihRepository) FindAll(pagination *pkg.Pagination) ([]models.Pelatih, int64, error) {
+func (r *pelatihRepository) FindAll(pagination *pkg.Pagination, nama, email, nik, username string, roleID *uint, isActive *bool) ([]models.Pelatih, int64, error) {
 	var pelatih []models.Pelatih
 	var total int64
 
 	query := r.db.Model(&models.Pelatih{})
+
+	// Filter by nama
+	if nama != "" {
+		query = query.Where("nama ILIKE ?", "%"+nama+"%")
+	}
+
+	// Filter by email
+	if email != "" {
+		query = query.Where("email ILIKE ?", "%"+email+"%")
+	}
+
+	// Filter by nik
+	if nik != "" {
+		query = query.Where("nik ILIKE ?", "%"+nik+"%")
+	}
+
+	// Filter by username
+	if username != "" {
+		query = query.Where("username ILIKE ?", "%"+username+"%")
+	}
+
+	// Filter by role_id
+	if roleID != nil {
+		query = query.Joins("JOIN pelatih_roles_spektra ON pelatih_roles_spektra.pelatih_id = pelatih_spektra.id").
+			Where("pelatih_roles_spektra.role_id = ?", *roleID)
+	}
+
+	// Filter by is_active
+	if isActive != nil {
+		query = query.Where("is_active = ?", *isActive)
+	}
 
 	// Count total
 	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
-	// Get paginated data
+	// Get paginated data with Roles preloaded
 	offset := (pagination.Page - 1) * pagination.Limit
-	err := query.Limit(pagination.Limit).Offset(offset).Order("created_at DESC").Find(&pelatih).Error
+	err := query.Preload("Roles").Limit(pagination.Limit).Offset(offset).Order("created_at DESC").Find(&pelatih).Error
 	if err != nil {
 		return nil, 0, err
 	}
