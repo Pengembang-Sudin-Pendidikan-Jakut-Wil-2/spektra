@@ -3,6 +3,14 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   
   devtools: { enabled: true },
+
+  // Directory structure configuration
+  dir: {
+    layouts: 'app/layouts',
+    pages: 'app/pages',
+    plugins: 'app/plugins',
+    middleware: 'app/middleware'
+  },
   
   // App configuration
   app: {
@@ -19,18 +27,18 @@ export default defineNuxtConfig({
     }
   },
 
-  // CSS configuration
-  css: [
-    '~/assets/css/main.css'
-  ],
-
-  // Auto-import components
+  // Components auto-import
   components: [
     {
-      path: '~/components',
+      path: '~/app/components',
       pathPrefix: false
     }
   ],
+
+  // Composables, utils, stores auto-import
+  imports: {
+    dirs: ['app/composables', 'app/utils', 'app/stores']
+  },
 
   // Runtime config
   runtimeConfig: {
@@ -43,9 +51,18 @@ export default defineNuxtConfig({
     }
   },
 
-  // Build configuration
-  build: {},
+  // TypeScript configuration
+  typescript: {
+    typeCheck: false,
+    strict: true
+  },
 
   // Modules
-  modules: []
+  modules: ['@nuxtjs/tailwindcss'],
+
+  // Tailwind CSS configuration
+  tailwindcss: {
+    cssPath: '~/app/assets/css/tailwind.css',
+    configPath: 'tailwind.config.js'
+  }
 })
