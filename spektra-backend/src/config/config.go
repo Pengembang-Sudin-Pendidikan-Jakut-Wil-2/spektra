@@ -16,6 +16,7 @@ type Config struct {
 	JWT      JWTConfig
 	CORS     CORSConfig
 	Upload   UploadConfig
+	R2       R2Config
 }
 
 type AppConfig struct {
@@ -49,6 +50,15 @@ type UploadConfig struct {
 	MaxSize          int64
 	Path             string
 	AllowedFileTypes []string
+}
+
+type R2Config struct {
+	AccountID       string
+	AccessKeyID     string
+	SecretAccessKey string
+	BucketName      string
+	Endpoint        string
+	PublicURL       string
 }
 
 func LoadConfig() *Config {
@@ -89,6 +99,14 @@ func LoadConfig() *Config {
 			MaxSize:          maxUploadSize,
 			Path:             getEnv("UPLOAD_PATH", "./uploads"),
 			AllowedFileTypes: strings.Split(getEnv("ALLOWED_FILE_TYPES", "jpg,jpeg,png,pdf"), ","),
+		},
+		R2: R2Config{
+			AccountID:       getEnv("R2_ACCOUNT_ID", ""),
+			AccessKeyID:     getEnv("R2_ACCESS_KEY_ID", ""),
+			SecretAccessKey: getEnv("R2_SECRET_ACCESS_KEY", ""),
+			BucketName:      getEnv("R2_BUCKET_NAME", "spektra"),
+			Endpoint:        getEnv("R2_ENDPOINT", ""),
+			PublicURL:       getEnv("R2_PUBLIC_URL", ""),
 		},
 	}
 }

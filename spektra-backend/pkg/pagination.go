@@ -42,3 +42,44 @@ func CalculateTotalPages(totalRows int64, limit int) int {
 	}
 	return int(math.Ceil(float64(totalRows) / float64(limit)))
 }
+
+func GeneratePaginationFromRequest(c *gin.Context) *Pagination {
+	var req struct {
+		Page  int `json:"page"`
+		Limit int `json:"limit"`
+	}
+
+	// Try to bind JSON
+	if err := c.ShouldBindJSON(&req); err != nil {
+		req.Page = 1
+		req.Limit = 10
+	}
+
+	if req.Page < 1 {
+		req.Page = 1
+	}
+	if req.Limit < 1 {
+		req.Limit = 10
+	}
+	if req.Limit > 100 {
+		req.Limit = 100
+	}
+
+	offset := (req.Page - 1) * req.Limit
+
+	return &Pagination{
+		Page:   req.Page,
+		Limit:  req.Limit,
+		Offset: offset,
+	}
+}
+
+func CalculatePaginationMeta(page, limit int, totalRows int64) *PaginationMeta {
+	totalPages := CalculateTotalPages(totalRows, limit)
+	return &PaginationMeta{
+		Page:       page,
+		Limit:      limit,
+		TotalRows:  totalRows,
+		TotalPages: totalPages,
+	}
+}

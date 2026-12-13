@@ -46,16 +46,21 @@ func SetupRouter(cfg *config.Config, db *gorm.DB) *gin.Engine {
 			authController := controllers.NewAuthController(db, cfg)
 			protected.POST("/logout-users", authController.Logout)
 
-			// Example: Ekstrakurikuler routes
-			// ekskul := protected.Group("/ekstrakurikuler")
-			// {
-			// 	ekskulController := controllers.NewEkstrakurikulerController(db)
-			// 	ekskul.GET("", ekskulController.GetAll)
-			// 	ekskul.GET("/:id", ekskulController.GetByID)
-			// 	ekskul.POST("", middleware.RoleMiddleware("admin"), ekskulController.Create)
-			// 	ekskul.PUT("/:id", middleware.RoleMiddleware("admin"), ekskulController.Update)
-			// 	ekskul.DELETE("/:id", middleware.RoleMiddleware("admin"), ekskulController.Delete)
-			// }
+			// User routes
+			userController := controllers.NewUserController(db)
+			protected.POST("/create-users", userController.Create)
+			protected.POST("/get-all-users", userController.GetAll)
+			protected.POST("/get-users-by-id", userController.GetByID)
+			protected.POST("/update-users", userController.Update)
+			protected.POST("/delete-users", userController.Delete)
+
+			// Pelatih routes
+			pelatihController := controllers.NewPelatihController(db, cfg)
+			protected.POST("/create-pelatih", pelatihController.Create)
+			protected.POST("/get-all-pelatih", pelatihController.GetAll)
+			protected.POST("/get-pelatih-by-id", pelatihController.GetByID)
+			protected.POST("/update-pelatih", pelatihController.Update)
+			protected.POST("/delete-pelatih", pelatihController.Delete)
 		}
 	}
 
