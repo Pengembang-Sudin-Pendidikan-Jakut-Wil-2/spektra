@@ -61,6 +61,22 @@ func SetupRouter(cfg *config.Config, db *gorm.DB) *gin.Engine {
 			protected.POST("/get-pelatih-by-id", pelatihController.GetByID)
 			protected.POST("/update-pelatih", pelatihController.Update)
 			protected.POST("/delete-pelatih", pelatihController.Delete)
+
+			// Permission routes
+			permissionController := controllers.NewPermissionController(db)
+			protected.POST("/create-permission", permissionController.Create)
+			protected.POST("/get-all-permission", permissionController.GetAll)
+			protected.POST("/get-permission-by-id", permissionController.GetByID)
+			protected.POST("/update-permission", permissionController.Update)
+			protected.POST("/delete-permission", permissionController.Delete)
+
+			// Role routes
+			roleController := controllers.NewRoleController(db)
+			protected.POST("/create-role", roleController.Create)
+			protected.POST("/get-all-role", roleController.GetAll)
+			protected.POST("/get-role-by-id", roleController.GetByID)
+			protected.POST("/update-role", roleController.Update)
+			protected.POST("/delete-role", roleController.Delete)
 		}
 	}
 

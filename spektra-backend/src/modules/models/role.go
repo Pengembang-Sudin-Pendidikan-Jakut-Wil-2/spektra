@@ -54,25 +54,20 @@ func (r *Role) RemovePermission(db *gorm.DB, permissionID uint) error {
 
 // SyncPermissions syncs role's permissions (replace all)
 func (r *Role) SyncPermissions(db *gorm.DB, permissionIDs []uint) error {
-	// Start transaction
-	tx := db.Begin()
-
 	// Delete all existing permissions
-	if err := tx.Exec("DELETE FROM role_permissions_spektra WHERE role_id = ?", r.ID).Error; err != nil {
-		tx.Rollback()
+	if err := db.Exec("DELETE FROM role_permissions_spektra WHERE role_id = ?", r.ID).Error; err != nil {
 		return err
 	}
 
 	// Insert new permissions
 	for _, permID := range permissionIDs {
-		if err := tx.Exec(`
+		if err := db.Exec(`
 			INSERT INTO role_permissions_spektra (role_id, permission_id, created_at)
 			VALUES (?, ?, ?)
 		`, r.ID, permID, time.Now()).Error; err != nil {
-			tx.Rollback()
 			return err
 		}
 	}
 
-	return tx.Commit().Error
+	return nil
 }
